@@ -1,0 +1,80 @@
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Application;
+using Domain.Entities;
+using System.Threading.Tasks;
+using System.Linq;
+using Microsoft.EntityFrameworkCore;
+using System;
+
+namespace EventRegistration.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class RegistrationController : ControllerBase
+    {
+        private readonly AppDbContext _db;
+
+        public RegistrationController(AppDbContext db)
+        {
+            _db = db;
+        }
+
+        public record RegisterRequest(string UserName, int EventId);
+
+        [HttpPost]
+        public async Task<IActionResult> Register([FromBody] RegisterRequest req)
+        {
+            if (string.IsNullOrWhiteSpace(req.UserName))
+                return BadRequest("UserName is required.");
+
+            // Use transaction with Serializable isolation to avoid overbooking races
+            using var tx = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+            try
+            {
+                var ev = await _db.Events.FirstOrDefaultAsync(e => e.Id == req.EventId);
+                if (ev == null) return NotFound("Event not found.");
+
+                var activeCount = await _db.Registrations.CountAsync(r => r.EventId == req.EventId && !r.IsCancelled);
+                if (activeCount >= ev.TotalSeats)
+                    return BadRequest("Event is full.");
+
+                var already = await _db.Registrations.AnyAsync(r => r.EventId == req.EventId && r.UserName == req.UserName && !r.IsCancelled);
+                if (already)
+                    return Conflict("User already registered for this event.");
+
+                var reg = new Registration
+                {
+                    UserName = req.UserName.Trim(),
+                    EventId = req.EventId,
+                    RegisteredAt = DateTime.UtcNow,
+                    IsCancelled = false
+                };
+
+                _db.Registrations.Add(reg);
+                await _db.SaveChangesAsync();
+                await tx.CommitAsync();
+
+                return CreatedAtAction(null, new { reg.Id }, new { reg.Id });
+            }
+            catch (DbUpdateException)
+            {
+                await tx.RollbackAsync();
+                return Conflict("Unable to register due to concurrent update. Please retry.");
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Cancel(int id)
+        {
+            var reg = await _db.Registrations.FirstOrDefaultAsync(r => r.Id == id);
+            if (reg == null) return NotFound();
+            if (reg.IsCancelled) return BadRequest("Registration already cancelled.");
+
+            reg.IsCancelled = true;
+            await _db.SaveChangesAsync();
+
+            return NoContent();
+        }
+    }
+}

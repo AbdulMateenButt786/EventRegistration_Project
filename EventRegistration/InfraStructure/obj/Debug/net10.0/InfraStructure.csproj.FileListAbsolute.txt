@@ -1,0 +1,17 @@
+D:\6th Semester\Event_RegistrationAPI\EventRegistration\InfraStructure\bin\Debug\net10.0\InfraStructure.deps.json
+D:\6th Semester\Event_RegistrationAPI\EventRegistration\InfraStructure\bin\Debug\net10.0\InfraStructure.dll
+D:\6th Semester\Event_RegistrationAPI\EventRegistration\InfraStructure\bin\Debug\net10.0\InfraStructure.pdb
+D:\6th Semester\Event_RegistrationAPI\EventRegistration\InfraStructure\obj\Debug\net10.0\InfraStructure.csproj.AssemblyReference.cache
+D:\6th Semester\Event_RegistrationAPI\EventRegistration\InfraStructure\obj\Debug\net10.0\InfraStructure.GeneratedMSBuildEditorConfig.editorconfig
+D:\6th Semester\Event_RegistrationAPI\EventRegistration\InfraStructure\obj\Debug\net10.0\InfraStructure.AssemblyInfoInputs.cache
+D:\6th Semester\Event_RegistrationAPI\EventRegistration\InfraStructure\obj\Debug\net10.0\InfraStructure.AssemblyInfo.cs
+D:\6th Semester\Event_RegistrationAPI\EventRegistration\InfraStructure\obj\Debug\net10.0\InfraStructure.csproj.CoreCompileInputs.cache
+D:\6th Semester\Event_RegistrationAPI\EventRegistration\InfraStructure\obj\Debug\net10.0\InfraStructure.dll
+D:\6th Semester\Event_RegistrationAPI\EventRegistration\InfraStructure\obj\Debug\net10.0\refint\InfraStructure.dll
+D:\6th Semester\Event_RegistrationAPI\EventRegistration\InfraStructure\obj\Debug\net10.0\InfraStructure.pdb
+D:\6th Semester\Event_RegistrationAPI\EventRegistration\InfraStructure\obj\Debug\net10.0\ref\InfraStructure.dll
+D:\6th Semester\Event_RegistrationAPI\EventRegistration\InfraStructure\bin\Debug\net10.0\Application.dll
+D:\6th Semester\Event_RegistrationAPI\EventRegistration\InfraStructure\bin\Debug\net10.0\Domain.dll
+D:\6th Semester\Event_RegistrationAPI\EventRegistration\InfraStructure\bin\Debug\net10.0\Application.pdb
+D:\6th Semester\Event_RegistrationAPI\EventRegistration\InfraStructure\bin\Debug\net10.0\Domain.pdb
+D:\6th Semester\Event_RegistrationAPI\EventRegistration\InfraStructure\obj\Debug\net10.0\InfraStr.570FDCE2.Up2Date

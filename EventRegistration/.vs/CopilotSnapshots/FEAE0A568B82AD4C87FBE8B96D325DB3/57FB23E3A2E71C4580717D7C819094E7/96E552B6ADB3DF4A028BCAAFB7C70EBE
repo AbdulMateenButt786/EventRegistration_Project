@@ -1,0 +1,26 @@
+﻿using Application;
+using Application.Interfaces;
+using Domain.Entities;
+using Microsoft.Extensions.Logging;
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace InfraStructure.Services
+{
+    public class EventRepository : IEventRepository
+    {
+        private readonly AppDbContext db;
+
+        public EventRepository(AppDbContext context)
+        {
+            db = context;
+        }
+
+        public async Task AddAsync(Event ev)
+        {
+            db.Events.Add(ev);
+            await db.SaveChangesAsync();
+        }
+    }
+}

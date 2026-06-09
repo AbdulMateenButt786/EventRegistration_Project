@@ -1,0 +1,103 @@
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Application;
+using Domain.Entities;
+using System.Threading.Tasks;
+using System.Linq;
+using System.Collections.Generic;
+using Microsoft.EntityFrameworkCore;
+using System;
+
+namespace EventRegistration.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class EventController : ControllerBase
+    {
+        private readonly AppDbContext _db;
+
+        public EventController(AppDbContext db)
+        {
+            _db = db;
+        }
+
+        public record CreateEventRequest(string Name, int TotalSeats, DateTime EventDate);
+
+        public record EventDto(int Id, string Name, int TotalSeats, int AvailableSeats, int TotalRegistrations, DateTime EventDate);
+
+        [HttpPost]
+        public async Task<IActionResult> Create([FromBody] CreateEventRequest req)
+        {
+            if (string.IsNullOrWhiteSpace(req.Name))
+                return BadRequest("Event name is required.");
+
+            if (req.TotalSeats <= 0)
+                return BadRequest("Total seats must be greater than 0.");
+
+            if (req.EventDate <= DateTime.UtcNow)
+                return BadRequest("Event date must be in the future.");
+
+            // Check uniqueness
+            var exists = await _db.Events.AnyAsync(e => e.Name == req.Name);
+            if (exists)
+                return Conflict("An event with the same name already exists.");
+
+            var ev = new Event
+            {
+                Name = req.Name.Trim(),
+                TotalSeats = req.TotalSeats,
+                EventDate = req.EventDate
+            };
+
+            _db.Events.Add(ev);
+            try
+            {
+                await _db.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                // In case of race creating same name
+                return Conflict("An event with the same name already exists.");
+            }
+
+            return CreatedAtAction(nameof(GetById), new { id = ev.Id }, new { ev.Id });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> List([FromQuery] bool upcoming = false, [FromQuery] string sort = "asc")
+        {
+            var query = _db.Events.AsQueryable();
+            if (upcoming)
+            {
+                query = query.Where(e => e.EventDate > DateTime.UtcNow);
+            }
+
+            query = sort?.ToLower() == "desc"
+                ? query.OrderByDescending(e => e.EventDate)
+                : query.OrderBy(e => e.EventDate);
+
+            var events = await query
+                .Select(e => new EventDto(
+                    e.Id,
+                    e.Name ?? string.Empty,
+                    e.TotalSeats,
+                    e.TotalSeats - _db.Registrations.Count(r => r.EventId == e.Id && !r.IsCancelled),
+                    _db.Registrations.Count(r => r.EventId == e.Id && !r.IsCancelled),
+                    e.EventDate))
+                .ToListAsync();
+
+            return Ok(events);
+        }
+
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetById(int id)
+        {
+            var ev = await _db.Events.FirstOrDefaultAsync(e => e.Id == id);
+            if (ev == null) return NotFound();
+
+            var totalRegs = await _db.Registrations.CountAsync(r => r.EventId == id && !r.IsCancelled);
+            var dto = new EventDto(ev.Id, ev.Name ?? string.Empty, ev.TotalSeats, ev.TotalSeats - totalRegs, totalRegs, ev.EventDate);
+            return Ok(dto);
+        }
+    }
+}

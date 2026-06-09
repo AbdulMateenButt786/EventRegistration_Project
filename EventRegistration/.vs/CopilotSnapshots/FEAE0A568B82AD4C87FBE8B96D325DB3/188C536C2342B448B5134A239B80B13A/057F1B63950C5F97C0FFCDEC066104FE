@@ -1,0 +1,64 @@
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Application;
+using Domain.Entities;
+using System.Threading.Tasks;
+using System.Linq;
+using Microsoft.EntityFrameworkCore;
+using System;
+
+namespace EventRegistration.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class RegistrationController : ControllerBase
+    {
+        private readonly Application.Interfaces.IRegistrationService _service;
+
+        public RegistrationController(Application.Interfaces.IRegistrationService service)
+        {
+            _service = service;
+        }
+
+        public record RegisterRequest(string UserName, int EventId);
+
+        [HttpPost]
+        public async Task<IActionResult> Register([FromBody] RegisterRequest req)
+        {
+            if (string.IsNullOrWhiteSpace(req.UserName))
+                return BadRequest("UserName is required.");
+
+            try
+            {
+                var reg = await _service.RegisterAsync(req.UserName, req.EventId);
+                return CreatedAtAction(null, new { reg.Id }, new { reg.Id });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (DbUpdateException)
+            {
+                return Conflict("Unable to register due to concurrent update. Please retry.");
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Cancel(int id)
+        {
+            try
+            {
+                await _service.CancelAsync(id);
+                return NoContent();
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+    }
+}
